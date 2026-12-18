@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Món Quà Giáng Sinh ✨</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: radial-gradient(circle at bottom, #0f2027, #203a43, #090d16);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+            user-select: none;
+        }
+        canvas {
+            display: block;
+            cursor: pointer;
+        }
+        #controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            display: flex;
+            gap: 10px;
+        }
+        button {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            color: white;
+            padding: 10px 16px;
+            border-radius: 25px;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            font-size: 14px;
+            transition: 0.3s;
+        }
+        button:hover {
+            background: rgba(255, 215, 0, 0.3);
+            border-color: gold;
+        }
+        #hint-text {
+            position: fixed;
+            bottom: 18px;
+            width: 100%;
+            text-align: center;
+            font-size: 15px;
+            color: #2d3436;
+            font-weight: 600;
+            pointer-events: none;
+            z-index: 50;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; transform: scale(0.98); }
+            50% { opacity: 1; transform: scale(1.02); }
+        }
+        #photo-modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 200;
+            background: rgba(15, 23, 42, 0.9);
+            padding: 18px;
+            border-radius: 18px;
+            backdrop-filter: blur(12px);
+            border: 2px solid rgba(255, 215, 0, 0.75);
+            text-align: center;
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.45);
+            width: 85%;
+            max-width: 320px;
+            animation: popIn 0.35s ease;
+        }
+        @keyframes popIn {
+            from { opacity: 0; transform: translate(-50%, -45%) scale(0.85); }
+            to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+        #photo-modal img {
+            width: 100%;
+            max-height: 380px;
+            object-fit: cover;
+            border-radius: 12px;
+            display: block;
+            margin: 0 auto 12px;
+        }
+        #caption {
+            font-size: 16px;
+            color: #ffeaa7;
+            margin-bottom: 14px;
+            line-height: 1.4;
+        }
+        .modal-btns {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Nhạc Merry Christmas chạy trực tuyến -->
+<audio id="bg-music" loop preload="auto">
+    <source src="https://wikimedia.org" type="audio/ogg">
+    <source src="https://google.com" type="audio/ogg">
+</audio>
+
+<div id="controls">
+    <button id="music-btn" onclick="toggleMusic()">🎵 Bật Nhạc</button>
+    <button onclick="openPhoto(0)">🖼️ Xem Lời Chúc</button>
+</div>
+
+<div id="hint-text">🎁 Chạm vào hộp quà hoặc ảnh đang bay để xem lời chúc nhé! 🎁</div>
+
+<!-- Khung phóng to ảnh & lời chúc -->
+<div id="photo-modal">
+    <img id="current-photo" src="" alt="Ảnh Giáng sinh">
+    <div id="caption">Merry Christmas! 🎄</div>
+    <div class="modal-btns">
+        <button onclick="nextPhoto()">Ảnh tiếp theo ➔</button>
+        <button onclick="closePhoto()">Đóng ✖</button>
+    </div>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<script>
+    const photos = [
+        { src: "anh1.jpg", text: "🎁 Món quà số 1: Chúc cậu một mùa Giáng sinh an lành và thật nhiều niềm vui! ✨" },
+        { src: "anh2.jpg", text: "🎁 Món quà số 2: Luôn rạng rỡ, ấm áp và hạnh phúc nhé! ❤️🎄" },
+        { src: "anh3.jpg", text: "🎁 Món quà số 3: Merry Christmas! Mọi điều tốt đẹp nhất sẽ đến với cậu ❄️✨" }
+    ];
+    let currentIndex = 0;
+
+    // Tải trước 3 ảnh để vẽ bay lơ lửng trên màn hình
+    const loadedImages = photos.map(p => {
+        const img = new Image();
+        img.src = p.src;
+        return img;
+    });
+
+    // Xử lý nhạc nền
+    const music = document.getElementById("bg-music");
+    const musicBtn = document.getElementById("music-btn");
+    let isPlaying = false;
+
+    function playMusicAuto() {
+        if (!isPlaying) {
+            music.play().then(() => {
+                musicBtn.innerText = "🎵 Đang Phát";
+                isPlaying = true;
+            }).catch(() => {});
+        }
+    }
+
+    function toggleMusic() {
+        if (isPlaying) {
+            music.pause();
+            musicBtn.innerText = "🔇 Tắt Nhạc";
+            isPlaying = false;
+        } else {
+            playMusicAuto();
+        }
+    }
+
+    document.body.addEventListener('click', playMusicAuto, { once: true });
+
+    // Mở khung phóng to ảnh
+    function openPhoto(index) {
+        currentIndex = index;
+        const modal = document.getElementById("photo-modal");
+        document.getElementById("current-photo").src = photos[currentIndex].src;
+        document.getElementById("caption").innerText = photos[currentIndex].text;
+        modal.style.display = "block";
+        playMusicAuto();
+    }
+
+    function nextPhoto() {
+        currentIndex = (currentIndex + 1) % photos.length;
+        openPhoto(currentIndex);
+    }
+
+    function closePhoto() {
+        document.getElementById("photo-modal").style.display = "none";
+    }
+
+    // Khởi tạo Canvas
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    let width, height;
+    let giftBoxes = [];
+    let flyingCards = [];
+
+    function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        setupGifts();
+        setupFlyingCards();
+    }
+
+    function setupGifts() {
+        let cx = width / 2;
+        let baseY = height - 65;
+        giftBoxes = [
+            { x: cx - 95, y: baseY - 38, w: 46, h: 42, color: "#e74c3c", ribbon: "#f1c40f", index: 0, bounce: 0 },
+            { x: cx - 25, y: baseY - 32, w: 50, h: 46, color: "#0984e3", ribbon: "#ffffff", index: 1, bounce: 2 },
+            { x: cx + 48, y: baseY - 40, w: 46, h: 42, color: "#6c5ce7", ribbon: "#ffeaa7", index: 2, bounce: 4 }
+        ];
+    }
+
+    // Cấu hình 3 khung ảnh tự động bay lơ lửng quanh cây thông
+    function setupFlyingCards() {
+        flyingCards = [
+            { index: 0, angle: 0, radiusX: Math.min(width * 0.34, 220), radiusY: 45, baseY: height * 0.32, speed: 0.012, w: 72, h: 90, tilt: -0.08, currentX: 0, currentY: 0 },
+            { index: 1, angle: 2.1, radiusX: Math.min(width * 0.36, 240), radiusY: 50, baseY: height * 0.48, speed: 0.010, w: 76, h: 95, tilt: 0.07, currentX: 0, currentY: 0 },
+            { index: 2, angle: 4.2, radiusX: Math.min(width * 0.32, 200), radiusY: 40, baseY: height * 0.62, speed: 0.014, w: 72, h: 90, tilt: -0.06, currentX: 0, currentY: 0 }
+        ];
+    }
+
+    window.addEventListener("resize", resize);
+    resize();
+
+    // Bấm vào hộp quà hoặc ảnh đang bay đều mở ra ảnh lớn
+    canvas.addEventListener("click", function(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        const clickY = e.clientY - rect.top;
+
+        for (let box of giftBoxes) {
+            if (clickX >= box.x - 10 && clickX <= box.x + box.w + 10 &&
+                clickY >= box.y - 15 && clickY <= box.y + box.h + 10) {
+                openPhoto(box.index);
+                return;
+            }
+        }
+
+        for (let card of flyingCards) {
+            if (clickX >= card.currentX - card.w / 2 && clickX <= card.currentX + card.w / 2 &&
+                clickY >= card.currentY - card.h / 2 && clickY <= card.currentY + card.h / 2) {
+                openPhoto(card.index);
+                return;
+            }
+        }
+    });
+
+    // Hạt cây thông
+    const treeParticles = [];
+    const particleCount = 1200;
+    const colors = ["#ff7675", "#74b9ff", "#55efc4", "#ffeaa7", "#a29bfe", "#ffffff"];
+
+    for (let i = 0; i < particleCount; i++) {
+        let p = i / particleCount;
+        let angle = i * 0.25;
+        let radius = p * 170;
+        treeParticles.push({
+            p: p,
+            angle: angle,
+            radius: radius,
+            size: Math.random() * 2.5 + 1,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            speed: 0.01 + Math.random() * 0.01
+        });
+    }
+
+    // Tuyết rơi
+    const snowflakes = Array.from({ length: 150 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 3 + 1,
+        d: Math.random() * 1 + 0.5
+    }));
+
+    // Bướm phát sáng
+    const butterflies = Array.from({ length: 12 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * (height * 0.75),
+        vx: (Math.random() - 0.5) * 1.5,
+        vy: (Math.random() - 0.5) * 1,
+        wing: Math.random() * Math.PI
+    }));
+
+    function drawStar(cx, cy, spikes, outerRadius, innerRadius) {
+        let rot = Math.PI / 2 * 3;
+        let x = cx, y = cy;
+        let step = Math.PI / spikes;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - outerRadius);
+        for (let i = 0; i < spikes; i++) {
+            x = cx + Math.cos(rot) * outerRadius;
+            y = cy + Math.sin(rot) * outerRadius;
+            ctx.lineTo(x, y);
+            rot += step;
+
+            x = cx + Math.cos(rot) * innerRadius;
+            y = cy + Math.sin(rot) * innerRadius;
